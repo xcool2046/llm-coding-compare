@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GPT‑5.2 vs Gemini 3 Pro vs Claude Opus 4.5 编程能力对比</title>
+    <meta name="description" content="基于官方发布与权威基准，对 GPT‑5.2、Gemini 3 Pro、Claude Opus 4.5 的编程能力进行对比。" />
+
+    <script>
+      // Tailwind CDN config：只使用 3 种高饱和强调色 + 中性灰
+      tailwind = window.tailwind || {};
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              accent1: "rgb(34 211 238)",   // cyan
+              accent2: "rgb(167 139 250)",  // violet
+              accent3: "rgb(244 114 182)"   // pink
+            }
+          }
+        }
+      };
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <style>
+      body {
+        background:
+          radial-gradient(1200px 800px at 10% -10%, rgba(34,211,238,0.18), transparent 60%),
+          radial-gradient(900px 700px at 90% 0%, rgba(167,139,250,0.18), transparent 60%),
+          radial-gradient(900px 700px at 50% 100%, rgba(244,114,182,0.12), transparent 55%),
+          linear-gradient(180deg, #020617 0%, #030712 50%, #000000 100%);
+      }
+      .grid-overlay {
+        background-image:
+          linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: radial-gradient(circle at top, black 35%, transparent 70%);
+      }
+      .glass {
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.12);
+        backdrop-filter: blur(10px);
+      }
+      .chip {
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.12);
+      }
+      .glow-accent1 { box-shadow: 0 0 0 1px rgba(34,211,238,0.25), 0 0 60px rgba(34,211,238,0.25); }
+      .glow-accent2 { box-shadow: 0 0 0 1px rgba(167,139,250,0.25), 0 0 60px rgba(167,139,250,0.25); }
+      .glow-accent3 { box-shadow: 0 0 0 1px rgba(244,114,182,0.25), 0 0 60px rgba(244,114,182,0.25); }
+    </style>
+  </head>
+
+  <body class="text-slate-100 min-h-screen">
+    <div class="fixed inset-0 grid-overlay pointer-events-none opacity-40"></div>
+
+    <header class="sticky top-0 z-50 bg-black/40 backdrop-blur border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="h-9 w-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
+            <i class="fa-solid fa-code text-accent1"></i>
+          </div>
+          <div>
+            <div class="text-sm text-white/70">编程能力对比报告</div>
+            <div class="font-semibold">GPT‑5.2 · Gemini 3 Pro · Claude Opus 4.5</div>
+          </div>
+        </div>
+        <nav class="hidden md:flex items-center gap-2 text-xs text-white/80">
+          <a href="#bench" class="chip px-3 py-1 rounded-full hover:text-white">基准</a>
+          <a href="#models" class="chip px-3 py-1 rounded-full hover:text-white">模型</a>
+          <a href="#choose" class="chip px-3 py-1 rounded-full hover:text-white">选型</a>
+          <a href="#sources" class="chip px-3 py-1 rounded-full hover:text-white">来源</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="app" class="max-w-7xl mx-auto px-4 py-10"></main>
+
+    <!-- React + Framer Motion (UMD) + Chart.js + Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/framer-motion@11.11.17/dist/framer-motion.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7.25.8/babel.min.js"></script>
+
+    <script type="text/babel">
+      const { motion, useScroll, useTransform } = Motion;
+
+      const DATA = {
+        gpt52: {
+          name: "GPT‑5.2 Thinking",
+          org: "OpenAI",
+          link: "https://openai.com/index/introducing-gpt-5-2/",
+          sweVerified: 80.0,
+          swePro: 55.6,
+          highlights: [
+            "真实软件工程修复能力显著提升（SWE‑bench Pro / Verified 双提升）",
+            "更可靠的端到端调试、跨模块重构、需求实现",
+            "前端与复杂 UI（含 3D）生成增强"
+          ],
+          screenshot: "imgs/gpt-5-2.png"
+        },
+        gemini3pro: {
+          name: "Gemini 3 Pro",
+          org: "Google DeepMind",
+          link: "https://deepmind.google/models/gemini/",
+          liveCodeElo: 2439,
+          terminalBench: 54.2,
+          sweVerified: 76.2,
+          highlights: [
+            "竞争式编程（LiveCodeBench Pro Elo）领先",
+            "终端 Agent 编码（Terminal‑Bench 2.0）强势",
+            "长上下文跨仓库任务与前端质量提升（工具方早测）"
+          ],
+          screenshot: "imgs/gemini-3-pro.png"
+        },
+        opus45: {
+          name: "Claude Opus 4.5",
+          org: "Anthropic",
+          link: "https://www.anthropic.com/news/claude-opus-4-5",
+          tokenSaveMed: 76,
+          deltaHighEffort: 4.3,
+          tokenSaveHigh: 48,
+          terminalRelGain: 15,
+          highlights: [
+            "官方宣称 SWE‑bench Verified SOTA",
+            "同等/更高正确率下显著更省 token（中等 effort 省 76%，高 effort 省 48%）",
+            "长时程自治式 Agent 编码稳定，Terminal Bench 相对 Sonnet 4.5 +15%"
+          ],
+          screenshot: "imgs/claude-opus-4-5.png"
+        }
+      };
+
+      function Hero() {
+        const ref = React.useRef(null);
+        const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+        const y = useTransform(scrollYProgress, [0, 1], [0, -80]);
+        const opacity = useTransform(scrollYProgress, [0, 1], [1, 0.4]);
+        const scale = useTransform(scrollYProgress, [0, 1], [1, 0.98]);
+
+        return (
+          <section ref={ref} className="relative mb-8">
+            <motion.div style={{ y, opacity, scale }} className="glass rounded-3xl p-8 md:p-12 overflow-hidden">
+              <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-accent2/30 blur-3xl"></div>
+              <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-accent1/30 blur-3xl"></div>
+
+              <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+                <div className="max-w-3xl">
+                  <div className="inline-flex items-center gap-2 chip px-3 py-1 rounded-full text-xs text-white/80 mb-4">
+                    <i className="fa-solid fa-microchip text-accent1"></i>
+                    官方发布 × 权威基准 × 软件工程视角
+                  </div>
+                  <h1 className="text-4xl md:text-6xl font-extrabold leading-tight tracking-tight">
+                    GPT‑5.2、Gemini 3 Pro 与 Claude Opus 4.5
+                    <span className="block text-white/80">编程能力对比</span>
+                  </h1>
+                  <p className="mt-4 text-base md:text-lg text-white/75">
+                    关注真实软件工程修复、竞争式编码与长时程 Agent 编码三类能力，用统一基准读数与官方口径做横向对照。
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 md:gap-4">
+                  <div className="chip rounded-2xl p-4 text-center">
+                    <div className="text-3xl font-extrabold text-accent1">80%</div>
+                    <div className="text-xs text-white/70 mt-1">GPT‑5.2 SWE‑bench Verified</div>
+                  </div>
+                  <div className="chip rounded-2xl p-4 text-center">
+                    <div className="text-3xl font-extrabold text-accent2">2439</div>
+                    <div className="text-xs text-white/70 mt-1">Gemini 3 Pro LiveCodeBench Elo</div>
+                  </div>
+                  <div className="chip rounded-2xl p-4 text-center">
+                    <div className="text-3xl font-extrabold text-accent3">‑76%</div>
+                    <div className="text-xs text-white/70 mt-1">Opus 4.5 输出 token（中等 effort）</div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </section>
+        );
+      }
+
+      function BentoCard({ className = "", children }) {
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 28, scale: 0.98 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+            className={`glass rounded-3xl p-6 md:p-7 ${className}`}
+          >
+            {children}
+          </motion.div>
+        );
+      }
+
+      function BenchChart() {
+        const canvasRef = React.useRef(null);
+
+        React.useEffect(() => {
+          const ctx = canvasRef.current.getContext("2d");
+          const chart = new Chart(ctx, {
+            type: "bar",
+            data: {
+              labels: ["SWE‑bench Verified (%)", "SWE‑Bench Pro (%)", "Terminal‑Bench 2.0 (%)"],
+              datasets: [
+                {
+                  label: "GPT‑5.2",
+                  data: [DATA.gpt52.sweVerified, DATA.gpt52.swePro, null],
+                  backgroundColor: "rgba(34,211,238,0.7)",
+                  borderColor: "rgba(34,211,238,1)",
+                  borderWidth: 1
+                },
+                {
+                  label: "Gemini 3 Pro",
+                  data: [DATA.gemini3pro.sweVerified, null, DATA.gemini3pro.terminalBench],
+                  backgroundColor: "rgba(167,139,250,0.7)",
+                  borderColor: "rgba(167,139,250,1)",
+                  borderWidth: 1
+                },
+                {
+                  label: "Claude Opus 4.5",
+                  data: [null, null, null],
+                  backgroundColor: "rgba(244,114,182,0.7)",
+                  borderColor: "rgba(244,114,182,1)",
+                  borderWidth: 1
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  grid: { color: "rgba(255,255,255,0.08)" },
+                  ticks: { color: "rgba(255,255,255,0.8)" }
+                },
+                x: {
+                  grid: { color: "rgba(255,255,255,0.04)" },
+                  ticks: { color: "rgba(255,255,255,0.8)" }
+                }
+              },
+              plugins: {
+                legend: { labels: { color: "rgba(255,255,255,0.9)" } },
+                tooltip: { enabled: true }
+              }
+            }
+          });
+          return () => chart.destroy();
+        }, []);
+
+        return <canvas ref={canvasRef} className="w-full h-64 md:h-72"></canvas>;
+      }
+
+      function ModelCard({ modelKey, accentClass }) {
+        const m = DATA[modelKey];
+        return (
+          <BentoCard className={`relative overflow-hidden ${accentClass}`}>
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="text-xs text-white/60">{m.org}</div>
+                <h3 className="text-2xl font-bold mt-1">{m.name}</h3>
+              </div>
+              <a href={m.link} target="_blank" className="chip px-3 py-1 rounded-full text-xs hover:text-white">
+                官方发布 <i className="fa-solid fa-arrow-up-right-from-square ml-1"></i>
+              </a>
+            </div>
+
+            {modelKey === "gpt52" && (
+              <div className="grid grid-cols-2 gap-4 mt-5">
+                <div className="chip rounded-2xl p-4 text-center">
+                  <div className="text-5xl font-extrabold text-accent1">{m.sweVerified}%</div>
+                  <div className="text-xs text-white/70 mt-1">SWE‑bench Verified</div>
+                </div>
+                <div className="chip rounded-2xl p-4 text-center">
+                  <div className="text-5xl font-extrabold text-accent1">{m.swePro}%</div>
+                  <div className="text-xs text-white/70 mt-1">SWE‑Bench Pro</div>
+                </div>
+              </div>
+            )}
+
+            {modelKey === "gemini3pro" && (
+              <div className="grid grid-cols-3 gap-3 mt-5">
+                <div className="chip rounded-2xl p-4 text-center">
+                  <div className="text-4xl font-extrabold text-accent2">{m.liveCodeElo}</div>
+                  <div className="text-xs text-white/70 mt-1">LiveCodeBench Elo</div>
+                </div>
+                <div className="chip rounded-2xl p-4 text-center">
+                  <div className="text-4xl font-extrabold text-accent2">{m.terminalBench}%</div>
+                  <div className="text-xs text-white/70 mt-1">Terminal‑Bench 2.0</div>
+                </div>
+                <div className="chip rounded-2xl p-4 text-center">
+                  <div className="text-4xl font-extrabold text-accent2">{m.sweVerified}%</div>
+                  <div className="text-xs text-white/70 mt-1">SWE‑bench Verified</div>
+                </div>
+              </div>
+            )}
+
+            {modelKey === "opus45" && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5">
+                <div className="chip rounded-2xl p-4 text-center">
+                  <div className="text-3xl font-extrabold text-accent3">SOTA</div>
+                  <div className="text-xs text-white/70 mt-1">SWE‑bench Verified</div>
+                </div>
+                <div className="chip rounded-2xl p-4 text-center">
+                  <div className="text-3xl font-extrabold text-accent3">‑{m.tokenSaveMed}%</div>
+                  <div className="text-xs text-white/70 mt-1">中等 effort 输出 token</div>
+                </div>
+                <div className="chip rounded-2xl p-4 text-center">
+                  <div className="text-3xl font-extrabold text-accent3">+{m.deltaHighEffort}pp</div>
+                  <div className="text-xs text-white/70 mt-1">高 effort 正确率提升</div>
+                </div>
+                <div className="chip rounded-2xl p-4 text-center">
+                  <div className="text-3xl font-extrabold text-accent3">‑{m.tokenSaveHigh}%</div>
+                  <div className="text-xs text-white/70 mt-1">高 effort 输出 token</div>
+                </div>
+              </div>
+            )}
+
+            <ul className="mt-5 space-y-2 text-sm text-white/80 list-disc pl-5">
+              {m.highlights.map((h, i) => <li key={i}>{h}</li>)}
+            </ul>
+          </BentoCard>
+        );
+      }
+
+      function ScreenshotCard({ src, title, link, className = "" }) {
+        return (
+          <BentoCard className={`p-0 overflow-hidden ${className}`}>
+            <a href={link} target="_blank" className="block">
+              <img src={src} alt={title} className="w-full h-60 md:h-72 object-cover" />
+            </a>
+            <div className="p-4 text-xs text-white/70 flex items-center justify-between">
+              <div>{title}（官方页截图）</div>
+              <a href={link} target="_blank" className="hover:text-white">
+                打开官方页 <i className="fa-solid fa-arrow-up-right-from-square ml-1"></i>
+              </a>
+            </div>
+          </BentoCard>
+        );
+      }
+
+      function App() {
+        return (
+          <div>
+            <Hero />
+
+            <section id="bench" className="grid grid-cols-12 gap-4 md:gap-5">
+              <BentoCard className="col-span-12 md:col-span-7 glow-accent2">
+                <div className="flex items-center gap-2 text-sm text-white/70">
+                  <i className="fa-solid fa-chart-column text-accent2"></i>
+                  关键基准对照
+                </div>
+                <h2 className="text-2xl md:text-3xl font-bold mt-2">硬基准：真实工程、终端 Agent 与竞赛式编码</h2>
+                <p className="text-sm text-white/75 mt-2">
+                  读数均来自三家官方发布；LiveCodeBench（Elo）单位不同，见下方 Gemini 卡片；SWE‑bench 为公开权威基准。
+                </p>
+                <div className="mt-4">
+                  <BenchChart />
+                </div>
+                <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-white/70">
+                  <a className="chip rounded-xl p-3 hover:text-white" href="https://www.swebench.com/" target="_blank">
+                    SWE‑bench / Verified 官方站点 <i className="fa-solid fa-arrow-up-right-from-square ml-1"></i>
+                  </a>
+                  <a className="chip rounded-xl p-3 hover:text-white" href="https://github.com/swe-bench/SWE-bench" target="_blank">
+                    SWE‑bench 代码与论文仓库 <i className="fa-solid fa-arrow-up-right-from-square ml-1"></i>
+                  </a>
+                  <a className="chip rounded-xl p-3 hover:text-white" href="https://livecodebench.github.io/" target="_blank">
+                    LiveCodeBench 官方页 <i className="fa-solid fa-arrow-up-right-from-square ml-1"></i>
+                  </a>
+                </div>
+              </BentoCard>
+
+              <BentoCard className="col-span-12 md:col-span-5 glow-accent1">
+                <div className="flex items-center gap-2 text-sm text-white/70">
+                  <i className="fa-solid fa-trophy text-accent1"></i>
+                  一句话结论
+                </div>
+                <div className="mt-3 space-y-3 text-sm text-white/85">
+                  <div className="chip rounded-2xl p-4">
+                    <div className="text-lg font-semibold text-accent1">GPT‑5.2</div>
+                    真实工程修复与多语言 SWE 基准领先。
+                  </div>
+                  <div className="chip rounded-2xl p-4">
+                    <div className="text-lg font-semibold text-accent2">Gemini 3 Pro</div>
+                    竞赛式编码与终端 Agent 编码优势明显。
+                  </div>
+                  <div className="chip rounded-2xl p-4">
+                    <div className="text-lg font-semibold text-accent3">Claude Opus 4.5</div>
+                    长时程自治 Agent 更稳且 token 性价比突出。
+                  </div>
+                </div>
+              </BentoCard>
+            </section>
+
+            <section id="models" className="grid grid-cols-12 gap-4 md:gap-5 mt-5">
+              <ModelCard modelKey="gpt52" accentClass="col-span-12 md:col-span-7 glow-accent1" />
+              <ScreenshotCard
+                src={DATA.gpt52.screenshot}
+                title="GPT‑5.2 官方发布"
+                link={DATA.gpt52.link}
+                className="col-span-12 md:col-span-5"
+              />
+
+              <ScreenshotCard
+                src={DATA.gemini3pro.screenshot}
+                title="Gemini 3 Pro 官方模型页"
+                link={DATA.gemini3pro.link}
+                className="col-span-12 md:col-span-5"
+              />
+              <ModelCard modelKey="gemini3pro" accentClass="col-span-12 md:col-span-7 glow-accent2" />
+
+              <ModelCard modelKey="opus45" accentClass="col-span-12 md:col-span-7 glow-accent3" />
+              <ScreenshotCard
+                src={DATA.opus45.screenshot}
+                title="Claude Opus 4.5 官方发布"
+                link={DATA.opus45.link}
+                className="col-span-12 md:col-span-5"
+              />
+            </section>
+
+            <section id="choose" className="grid grid-cols-12 gap-4 md:gap-5 mt-5">
+              <BentoCard className="col-span-12 md:col-span-8">
+                <div className="flex items-center gap-2 text-sm text-white/70">
+                  <i className="fa-solid fa-route text-accent2"></i>
+                  如何选型
+                </div>
+                <h2 className="text-2xl md:text-3xl font-bold mt-2">按你的任务类型选“最省心”的那一个</h2>
+                <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                  <div className="chip rounded-2xl p-4">
+                    <div className="font-semibold text-accent1 mb-1">生产级修复 / 多语言工程</div>
+                    优先 GPT‑5.2 Thinking/Pro：SWE‑Bench Pro + Verified 双领先，端到端落地更稳。
+                  </div>
+                  <div className="chip rounded-2xl p-4">
+                    <div className="font-semibold text-accent2 mb-1">前端与长上下文跨仓库</div>
+                    Gemini 3 Pro：LiveCodeBench 与 Terminal‑Bench 数据亮眼，前端质量提升明显。
+                  </div>
+                  <div className="chip rounded-2xl p-4">
+                    <div className="font-semibold text-accent3 mb-1">长时程自治 Agent / 成本敏感</div>
+                    Claude Opus 4.5：同等正确率下更省 token，30 分钟级自治编码一致性强。
+                  </div>
+                </div>
+              </BentoCard>
+
+              <BentoCard className="col-span-12 md:col-span-4">
+                <div className="flex items-center gap-2 text-sm text-white/70">
+                  <i className="fa-solid fa-circle-info text-accent1"></i>
+                  指标含义
+                </div>
+                <ul className="mt-3 space-y-2 text-sm text-white/80">
+                  <li><span className="text-white font-semibold">SWE‑bench Verified</span>：真实开源仓库 bug/issue 修复，单次尝试成功率。</li>
+                  <li><span className="text-white font-semibold">SWE‑Bench Pro</span>：更抗污染、多语言的软件工程基准。</li>
+                  <li><span className="text-white font-semibold">LiveCodeBench</span>：竞赛式编程题的 Elo 排名。</li>
+                  <li><span className="text-white font-semibold">Terminal‑Bench</span>：在终端环境中由 Agent 完成多步编码任务。</li>
+                </ul>
+              </BentoCard>
+            </section>
+
+            <section id="sources" className="grid grid-cols-12 gap-4 md:gap-5 mt-5">
+              <BentoCard className="col-span-12">
+                <div className="flex items-center gap-2 text-sm text-white/70">
+                  <i className="fa-solid fa-link text-accent3"></i>
+                  引用来源（官方/权威）
+                </div>
+                <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                  <a className="chip rounded-2xl p-4 hover:text-white" href={DATA.gpt52.link} target="_blank">
+                    OpenAI · Introducing GPT‑5.2
+                  </a>
+                  <a className="chip rounded-2xl p-4 hover:text-white" href={DATA.gemini3pro.link} target="_blank">
+                    Google DeepMind · Gemini 3 models
+                  </a>
+                  <a className="chip rounded-2xl p-4 hover:text-white" href={DATA.opus45.link} target="_blank">
+                    Anthropic · Introducing Claude Opus 4.5
+                  </a>
+                  <a className="chip rounded-2xl p-4 hover:text-white" href="https://www.swebench.com/" target="_blank">
+                    SWE‑bench Leaderboards
+                  </a>
+                  <a className="chip rounded-2xl p-4 hover:text-white" href="https://github.com/swe-bench/SWE-bench" target="_blank">
+                    SWE‑bench GitHub/论文
+                  </a>
+                  <a className="chip rounded-2xl p-4 hover:text-white" href="https://livecodebench.github.io/" target="_blank">
+                    LiveCodeBench 官方页
+                  </a>
+                </div>
+                <p className="text-xs text-white/60 mt-4">
+                  注：Claude Opus 4.5 的绝对分数在官方发布中以图表与相对提升为主；本页面据其官方口径整理。
+                </p>
+              </BentoCard>
+            </section>
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("app")).render(<App />);
+    </script>
+
+    <footer class="max-w-7xl mx-auto px-4 py-10 text-xs text-white/60">
+      <div class="glass rounded-2xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>创作者：@hyx2029</div>
+        <div class="space-x-3">
+          <span>引用来源：</span>
+          <a class="hover:text-white" href="https://openai.com/index/introducing-gpt-5-2/" target="_blank">OpenAI GPT‑5.2</a>
+          <a class="hover:text-white" href="https://deepmind.google/models/gemini/" target="_blank">Gemini 3 Pro</a>
+          <a class="hover:text-white" href="https://www.anthropic.com/news/claude-opus-4-5" target="_blank">Claude Opus 4.5</a>
+          <a class="hover:text-white" href="https://www.swebench.com/" target="_blank">SWE‑bench</a>
+          <a class="hover:text-white" href="https://livecodebench.github.io/" target="_blank">LiveCodeBench</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

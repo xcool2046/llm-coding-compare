@@ -1,0 +1,5 @@
+tmp_*.html
+tmp_*.md
+tmp_*.xml
+.DS_Store
+*.log
